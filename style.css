@@ -91,3 +91,6 @@
 .move-idea[hidden]{display:none}
 .move-idea strong{font-size:.88rem;color:#f4d795}
 .move-idea p{font-size:.9rem;color:#e1eadc;margin:3px 0 0}
+
+.board-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:6px}
+#moveSound[aria-pressed=true]{color:var(--mint)}

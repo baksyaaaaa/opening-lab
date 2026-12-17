@@ -1,10 +1,12 @@
-import { Chess } from './chess.mjs';
-import original from './lines.mjs';
-import expanded from './new-lines.mjs';
-import deep from './deep-lines.mjs';
-import {createBoardArrows,explainMove} from './arrows.mjs';
-import catalog from './catalog-data.mjs';
-import fieldGuide from './field-guide.mjs';
+import { Chess } from './chess.mjs?v=wood-1';
+import original from './lines.mjs?v=wood-1';
+import expanded from './new-lines.mjs?v=wood-1';
+import deep from './deep-lines.mjs?v=wood-1';
+import {createBoardArrows,explainMove} from './arrows.mjs?v=wood-1';
+import catalog from './catalog-data.mjs?v=wood-1';
+import fieldGuide from './field-guide.mjs?v=wood-1';
+import {createMoveSound} from './move-sound.mjs?v=wood-1';
+const recentCourses=new Set(fieldGuide.map(row=>row[0]));
 const raw=[...original,...expanded,...deep,...fieldGuide]; // Original line IDs stay stable for saved review progress.
 const $=id=>document.getElementById(id);
 const allLines=raw.map(([course,color,title,san,note,authoredPly],id)=>{
@@ -60,6 +62,15 @@ const intervals=[1,2,4,7,14,30,60], storageKey='opening-lab-progress-v1';
 let saved={};
 try {const v=JSON.parse(localStorage.getItem(storageKey)||'{}');if(v&&typeof v==='object'&&!Array.isArray(v))saved=v;}catch{}
 const remember=()=>{try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch{}};
+const moveSound=createMoveSound(saved.moveSound!==false);
+const syncSoundButton=()=>{
+  $('moveSound').textContent=moveSound.enabled?'Sound: on':'Sound: off';
+  $('moveSound').setAttribute('aria-pressed',String(moveSound.enabled));
+};
+$('moveSound').addEventListener('click',()=>{
+  moveSound.setEnabled(!moveSound.enabled);saved.moveSound=moveSound.enabled;remember();syncSoundButton();
+});
+syncSoundButton();
 let course=courses.includes(saved.course)?saved.course:courses[0], mode='learn', line, game, flipped, cursor, selected, hinted, last, busy, done, errors, aided, solved=0, streak=0, queue=[], deadline=0, timedState='idle', seq=0, tone='', msg='', note='';
 const pieceNames={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
 const pieceImage=(piece)=>'./pieces/'+piece.color+piece.type+'.svg';
@@ -135,7 +146,8 @@ function reply(){
   window.setTimeout(()=>{
     if(snap!==seq)return;
     if(mode==='timed'&&tick()===0){stopTimed();return;}
-    playExpected();busy=false;
+    const played=playExpected();
+    moveSound.play({capture:Boolean(played.captured),own:false,delay:reduced.matches?0:.145});busy=false;
     if(cursor===line.moves.length){finish();return;}
     say('Your move.',mode==='learn'?'Try the next move in the line.':'');render();
   },mode==='timed'?205:275);
@@ -186,7 +198,9 @@ function activate(square,{dropped=false}={}){
     coachMove(candidate?'That’s legal, but not this line.':'That move isn’t legal.','bad',mode==='timed'?' Five seconds off.':'');
     render(square);return;
   }
+  moveSound.unlock();
   const played=playExpected();
+  moveSound.play({capture:Boolean(played.captured),delay:dropped||reduced.matches?0:.145});
   idea=explainMove(game,played);
   if(dropped&&visual?.length)visual.shift();selected=null;hinted=false;
   say('Correct.',game.turn()===line.color?'':'Opponent replying…','good');
@@ -352,6 +366,7 @@ function buildCatalog(){
     const copy=h('div','course-copy');
     const tags=h('div','course-tags');tags.append(h('span',side==='White'?'white-tag':'',side),h('span','',kind));
     if(featured)tags.append(h('span','feature-tag','Featured'));
+    if(recentCourses.has(name))tags.append(h('span','feature-tag','New'));
     const heading=h('h2','',name);heading.id='title-'+slug;card.setAttribute('aria-labelledby',heading.id);
     const status=h('span','course-meter-label');
     const bar=h('progress','course-meter');bar.max=groups.get(name).length;bar.setAttribute('aria-label',name+' line progress');
@@ -370,7 +385,7 @@ function renderCatalog(){
   let shown=0;
   for(const [name,item] of catalogCards){
     const data=meta.get(name);
-    const visible=(filter==='all'||data.color===filter||data.kind===filter)&&query.split(' ').every(word=>item.search.includes(word));
+    const visible=(filter==='all'||data.color===filter||data.kind===filter||(filter==='new'&&recentCourses.has(name)))&&query.split(' ').every(word=>item.search.includes(word));
     item.card.hidden=!visible;
     if(!visible)continue;
     shown++;
@@ -406,6 +421,10 @@ function route(initial=false){
   }else{
     if(showingTrainer){timedState='idle';++seq;cancelDrag();}
     $('navTrain').removeAttribute('aria-current');$('navLibrary').setAttribute('aria-current','page');
+    if(location.hash==='#new-sets'){
+      filter='new';$('librarySearch').value='';
+      $('filters').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter==='new')));
+    }
     renderCatalog();
     document.title='Opening Library · Opening Lab';
     if(!initial){const last=catalogCards.get(lastOpened);if(last&&!last.card.hidden)last.link.focus();else $('libraryHeading').focus();}
@@ -416,6 +435,7 @@ $('librarySearch').addEventListener('input',renderCatalog);
 $('filters').addEventListener('click',e=>{
   const btn=e.target.closest('button[data-filter]');if(!btn)return;
   filter=btn.dataset.filter;
+  if(filter==='new'||location.hash==='#new-sets')history.replaceState(null,'',filter==='new'?'#new-sets':'#openings');
   $('filters').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
   renderCatalog();
 });
