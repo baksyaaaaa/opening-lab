@@ -651,4 +651,13 @@ export default [
     "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3 Bb4 Nxc6 bxc6 Bd3",
     "Prepare to castle while the bishop protects e4."
   ]
+,
+  ["Alien Gambit","w","The f7 sacrifice: ...e6","e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Nf3 e6 Bd3 Bd6 O-O","Nxf7 costs a knight but drags the king out. Develop and castle before committing more material."],
+  ["Alien Gambit","w","Pin on g4: develop with Be2","e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Nf3 Bg4 Be2 e6 O-O","Be2 gets a piece out and takes the sting out of the pin, letting White castle."],
+  ["Alien Gambit","w","...g6: jump into e5","e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Nf3 g6 Ne5+ Kg7 Bc4","Ne5+ makes Black move the king again. Bc4 puts another piece into the attack."],
+  ["Alien Gambit","w","...c5 before the sacrifice","e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 c5 N1f3 cxd4 Nxd4","If Black plays ...c5 instead of ...h6, don’t force the gambit. Develop and recapture in the center."],
+  ["Martian Gambit","w","The e6 sacrifice: ...Bf5","e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 Bg6 N1f3 h6 Ne6 fxe6 Ne5 Bf5 g4 Bh7 Bg2","Ne6 diverts the f-pawn. Against ...Bf5, g4 gains a tempo, but Black is still better with accurate play."],
+  ["Martian Gambit","w","...Bf7: lift the queen","e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 Bg6 N1f3 h6 Ne6 fxe6 Ne5 Bf7 Qf3 Nf6 Bd3","Qf3 goes straight after f7. Bring another piece into play instead of grabbing at the first check."],
+  ["Martian Gambit","w","...Bh7: develop with Bc4","e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 Bg6 N1f3 h6 Ne6 fxe6 Ne5 Bh7 Bc4 Qd6 O-O","Bc4 presses on e6. If Black guards it with the queen, castle and keep your pieces active."],
+  ["Martian Gambit","w","...Nd7 instead of ...h6","e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 Bg6 N1f3 Nd7 Bd3 Bxd3 Qxd3","Without ...h6, don’t force Ne6. Challenge the bishop and develop your queen by recapturing."]
 ];

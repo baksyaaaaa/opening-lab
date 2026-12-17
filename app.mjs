@@ -6,10 +6,28 @@ import {createBoardArrows,explainMove} from './arrows.mjs';
 import catalog from './catalog-data.mjs';
 const raw=[...original,...expanded,...deep]; // Original line IDs stay stable for saved review progress.
 const $=id=>document.getElementById(id);
-const lines=raw.map(([course,color,title,san,note],id)=>{
+const allLines=raw.map(([course,color,title,san,note],id)=>{
   const g=new Chess();
-  const moves=san.split(' ').map(s=>{const m=g.move(s,{strict:true});return {from:m.from,to:m.to,promotion:m.promotion,san:m.san};});
+  const moves=san.split(' ').map(s=>{
+    const pos=g.fen().split(' ').slice(0,4).join(' ');
+    const m=g.move(s,{strict:true});
+    return {from:m.from,to:m.to,promotion:m.promotion,san:m.san,key:pos+' '+m.from+m.to+(m.promotion||'')};
+  });
   return {course,color,title,moves,note,id};
+});
+// Reuse the setup only when its position and planned move were already taught.
+const taught=new Map();
+const lines=allLines.filter(line=>{
+  const seen=taught.get(line.course)||new Set();
+  taught.set(line.course,seen);
+  const decisions=line.moves.flatMap((m,i)=>i%2===(line.color==='w'?0:1)?[i]:[]);
+  const firstNew=decisions.find(i=>!seen.has(line.moves[i].key));
+  if(firstNew===undefined)return false;
+  const isFirst=seen.size===0;
+  line.branchPly=isFirst&&!['Alien Gambit','Martian Gambit'].includes(line.course)?0:
+    isFirst?(line.course==='Alien Gambit'?8:10):firstNew;
+  decisions.forEach(i=>seen.add(line.moves[i].key));
+  return true;
 });
 const courses=catalog.map(row=>row[0]);
 const groups=new Map(courses.map(name=>[name,lines.filter(l=>l.course===name)]));
@@ -18,10 +36,10 @@ const meta=new Map(catalog.map(([name,color,kind,san,desc])=>[name,{name,color,k
 const courseFromSlug=new Map([...meta.values()].map(row=>[row.slug,row.name]));
 const routeFor=name=>'#train='+meta.get(name).slug;
 const descriptions={
-  learn:'Explore each branch. Ask for a hint, then play the move yourself.',
+  learn:'Learn the setup once. Other lines jump straight to a new decision.',
   review:'Practice due lines first. Clean solves move to a longer interval; missed lines come back sooner.',
-  drill:'Build a streak by finishing whole lines without a miss or a hint.',
-  timed:'Solve as many whole lines as you can in one minute. A mistake costs five seconds.',
+  drill:'Build a streak by finishing branches without a miss or a hint.',
+  timed:'Solve as many branches as you can in one minute. A mistake costs five seconds.',
   position:'Start mid-line and recall the repertoire move without replaying the opening.'
 };
 const intervals=[1,2,4,7,14,30,60], storageKey='opening-lab-progress-v1';
@@ -73,13 +91,18 @@ function start(x,{replay=false}={}){
   ++seq;cancelDrag();visual=null;idea=null;suppressClickUntil=0;line=x||pool()[0];game=new Chess();cursor=0;selected=null;hinted=false;last=null;busy=false;done=!x;
   errors=0;aided=false;flipped=replay?orientation:line.color==='b';
   if(!x){say('You’re caught up.','Use Learn or Streak for more reps. Your scheduled lines will return here.','good');render();return;}
-  if(mode==='timed'&&timedState!=='active'){say('Ready for a 60-second round?','Play each line from the starting position.');render();return;}
+  if(mode==='timed'&&timedState!=='active'){say('Ready for a 60-second round?','Each line starts at its practice position.');render();return;}
   if(mode==='position'){
     const turnIndices=line.moves.map((_,i)=>i).filter(i=>i%2===(line.color==='w'?0:1)&&i>=4);
     initialPly=replay?startPly:(turnIndices[Math.floor(Math.random()*turnIndices.length)]??(line.color==='b'?1:0));
     while(cursor<initialPly)playExpected(false);
     say('Find your repertoire move.','The board is already set to a middle position.');
-  }else say(line.color==='w'?'Your move.':'Waiting for White…',mode==='learn'?'Use Hint if you’re not sure what to play.':'');
+  }else{
+    initialPly=replay?startPly:line.branchPly;
+    while(cursor<initialPly)playExpected(false);
+    if(initialPly>0)say('Your move.','Setup played for you. Find the next move in this branch.');
+    else say(line.color==='w'?'Your move.':'Waiting for White…',mode==='learn'?'Use Hint if you’re not sure what to play.':'');
+  }
   render();
   return reply();
 }
@@ -204,7 +227,7 @@ function render(focus){
   $('modeChip').textContent=({learn:'Learn',review:'Review',drill:'Streak',timed:'Time trial',position:'Spot check'})[mode];
   $('lineTitle').textContent=mode==='learn'||(done&&cursor>0&&mode!=='timed')?line.title:course;
   $('lineCount').textContent=mode==='learn'?(pool().indexOf(line)+1)+' / '+pool().length:pool().length+' lines';
-  $('progress').style.width=(mode==='position'?(done?100:0):cursor/line.moves.length*100)+'%';
+  $('progress').style.width=(mode==='position'?(done?100:0):Math.max(0,cursor-initialPly)/Math.max(1,line.moves.length-initialPly)*100)+'%';
   if($('status').textContent!==msg)$('status').textContent=msg;
   if($('hintText').textContent!==note)$('hintText').textContent=note;
   $('feedbackBox').dataset.tone=tone;
