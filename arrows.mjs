@@ -2,11 +2,13 @@ const SVG='http://www.w3.org/2000/svg';
 export function createBoardArrows(board){
   const stage=document.createElement('div');
   stage.className='board-stage';
+  Object.assign(stage.style,{position:'relative',minWidth:'0',overflow:'clip'});
   board.before(stage);stage.append(board);
   const layer=document.createElementNS(SVG,'svg');
   layer.setAttribute('class','board-arrows');
   layer.setAttribute('viewBox','0 0 8 8');
   layer.setAttribute('aria-hidden','true');
+  Object.assign(layer.style,{position:'absolute',inset:'2px',width:'calc(100% - 4px)',height:'calc(100% - 4px)',pointerEvents:'none',overflow:'hidden',zIndex:'7'});
   stage.append(layer);
   const center=(sq,flipped)=>{
     const x=sq.charCodeAt(0)-97, y=8-Number(sq[1]);
@@ -19,7 +21,7 @@ export function createBoardArrows(board){
   };
   return (arrows,flipped)=>{
     layer.replaceChildren();
-    for(const arrow of arrows){
+    for(const arrow of arrows.filter(a=>!a.idea).slice(0,1)){
       const {from,to,bend,idea}=arrow;
       const [x,y]=center(from,flipped),[u,v]=center(to,flipped);
       const dx=u-x,dy=v-y;
@@ -30,13 +32,19 @@ export function createBoardArrows(board){
       const len=Math.hypot(u-lx,v-ly);
       if(!len)continue;
       const hx=(u-lx)/len,hy=(v-ly)/len;
-      const tip=[u+hx*.23,v+hy*.23];
-      const base=[tip[0]-hx*.43,tip[1]-hy*.43];
+      const tip=[u-hx*.17,v-hy*.17];
+      const base=[tip[0]-hx*.24,tip[1]-hy*.24];
+      const [fx,fy]=points[1];
+      const first=Math.hypot(fx-x,fy-y);
+      points[0]=[x+(fx-x)*.24/first,y+(fy-y)*.24/first];
       const d='M'+points.slice(0,-1).concat([base]).map(p=>p.join(' ')).join(' L');
       const outline=el('path',{d,class:'arrow-outline'});
       const shaft=el('path',{d,class:'arrow-shaft'});
-      const head=el('polygon',{points:[tip,[base[0]+hy*.25,base[1]-hx*.25],[base[0]-hy*.25,base[1]+hx*.25]].map(p=>p.join(',')).join(' '),class:'arrow-head'});
+      const head=el('polygon',{points:[tip,[base[0]+hy*.13,base[1]-hx*.13],[base[0]-hy*.13,base[1]+hx*.13]].map(p=>p.join(',')).join(' '),class:'arrow-head'});
       const group=el('g',{class:idea?'arrow-idea':'arrow-played','data-from':from,'data-to':to});
+      Object.assign(outline.style,{strokeWidth:'.13',strokeOpacity:'.48'});
+      Object.assign(shaft.style,{strokeWidth:'.085',strokeOpacity:'.78'});
+      Object.assign(head.style,{strokeWidth:'.026',fillOpacity:'.85'});
       group.append(outline,shaft,head);layer.append(group);
     }
   };
