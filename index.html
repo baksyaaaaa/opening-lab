@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141915"><title>Opening Lab · Chess trainer</title><link rel="stylesheet" href="./style.css"></head>
+<body><header><div class="wrap top"><div class="brand"><span aria-hidden="true">♞</span><div>Opening Lab<small>CHESS REPERTOIRE TRAINER</small></div></div><nav class="top-nav" aria-label="Main navigation"><a id="navLibrary" href="#openings">Opening library</a><a id="navTrain" href="#train=vienna-gambit">Training board</a></nav></div></header>
+<main class="wrap">
+<section id="libraryView" aria-label="Opening Library">
+  <div class="library-hero">
+    <div><p class="eyebrow">OPENING LAB / STUDY</p><h1 id="libraryHeading" tabindex="-1">Opening library</h1><p class="library-lede">Pick a position. Learn the plans, then drill the moves.</p></div>
+    <div class="library-tally" aria-label="Library totals"><div><strong id="courseTotal"></strong><span>Openings</span></div><div><strong id="lineTotal"></strong><span>Training lines</span></div></div>
+  </div>
+  <div class="library-tools">
+    <div id="filters" role="group" aria-label="Filter by side or style"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="w" aria-pressed="false">White</button><button type="button" data-filter="b" aria-pressed="false">Black</button><button type="button" data-filter="Gambit" aria-pressed="false">Gambits</button></div>
+    <label class="library-search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/></svg><input id="librarySearch" type="search" placeholder="Find an opening" aria-label="Find an opening" autocomplete="off"></label>
+  </div>
+  <p id="catalogCount" class="catalog-count" aria-live="polite"></p>
+  <div id="courseGrid" class="course-grid"></div>
+  <p id="noMatches" class="no-matches" hidden>No openings match. Try a different search or filter.</p>
+</section>
+<section id="trainerView" aria-label="Training board" hidden>
+<section class="intro"><p class="eyebrow">TRAINING BOARD</p><h1 id="trainerHeading" tabindex="-1">Vienna Gambit</h1><p id="trainerDescription">Play your repertoire. The board plays the other side.</p></section>
+<nav id="modes" class="modes" aria-label="Training mode">
+<button data-mode="learn">Learn</button><button data-mode="review">Review</button><button data-mode="drill">Streak</button><button data-mode="timed">60 sec</button><button data-mode="position">Spot check</button>
+</nav>
+<div class="layout"><section class="board-zone" aria-label="Chess training board">
+<div class="board-meta"><div><span id="sideDot" class="side-dot"></span><span id="opponent">Black</span></div><span id="modeChip" class="pill">LEARN MODE</span></div>
+<div id="board" class="board" role="group" aria-label="Chess board"></div>
+<div class="board-meta below"><div><span class="side-dot player" id="myDot"></span><strong id="me">You · White</strong></div><button class="subtle" id="flip" type="button">Flip board</button></div><p class="board-guide">Drag a piece or tap its start and destination squares.</p><div class="move-idea" id="moveIdea" hidden aria-live="polite" aria-atomic="true"><strong id="moveIdeaTitle"></strong><p id="moveIdeaText"></p></div></section>
+<section class="panel"><label for="course" class="eyebrow">YOUR REPERTOIRE</label><select id="course"></select><label id="linePickerLabel" class="line-picker"><span>Jump to a line</span><select id="linePicker" aria-label="Jump to a line"></select></label><div class="split"><div><p class="eyebrow">LINE</p><h2 id="lineTitle"></h2></div><span id="lineCount" class="pill"></span></div>
+<div class="track"><div id="progress"></div></div>
+<div class="feedback pip-coach" id="feedbackBox">
+  <svg class="pip-face" viewBox="0 0 48 48" aria-hidden="true">
+    <path class="pip-body" d="M24 3c5 0 8 2 10 6 8 0 12 5 12 12 0 5-2 8-6 11-1 7-5 11-11 12-4 1-8 0-11-2-7 0-12-4-12-10-4-3-5-9-3-14 1-5 5-8 10-9 2-4 6-6 11-6Z"/>
+    <ellipse cx="18.7" cy="22" rx="2.45" ry="3.4"/><ellipse cx="28.8" cy="22" rx="2.45" ry="3.4"/>
+    <path class="pip-smile" d="M21 29c1.7 2 4.3 2 6 0" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
+  </svg>
+  <div class="pip-copy">
+    <span class="pip-name">Pip <span>· Opening coach</span></span>
+    <div role="status" aria-live="polite" aria-atomic="true"><p id="status"></p><p id="hintText"></p></div>
+  </div>
+</div>
+<div class="stat-strip"><div><span id="scoreName">Lines cleared</span><strong id="score">0</strong></div><div><span id="timerName">Due today</span><strong id="timer">0</strong></div></div>
+<div class="actions"><button id="primary" type="button"></button><button class="secondary" id="secondary" type="button"></button></div>
+<details><summary>Moves played</summary><div id="moves" class="moves"></div></details>
+<p class="mode-desc" id="modeDesc"></p></section></div></section>
+<footer>Practice lines are independently selected. Progress stays in this browser. <a href="./chess-license.txt">Chess.js license</a></footer></main><script type="module" src="./app.mjs"></script></body></html>
