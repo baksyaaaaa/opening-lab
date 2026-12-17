@@ -182,20 +182,85 @@ export const openingPlans={
   ]
 };
 export function planFor(course){return openingPlans[course]||['Build a useful center and develop safely.','Look for a move that improves your least active piece.'];}
-export function planHint(game,expected,course){
-  const plan=planFor(course)[1];
-  if(game.isCheck())return 'First address the check. Can you get out of it without giving up more material or exposing your king again?';
-  if(!expected)return plan;
-  const {from,to,san}=expected;
-  const piece=game.get(from);
-  if((course==='Alien Gambit'||course==='Martian Gambit'||course==='Fried Liver Attack'||course==='Traxler Counterattack')&&piece?.type==='n'&&game.history().length<14){
-    return 'Compare immediate pressure on the king with bringing another piece into the attack. A sacrifice only helps if you can follow it up.';
+const center=['d4','e4','d5','e5'];
+const region=s=>s[0]<='c'?'queenside':s[0]>='f'?'kingside':'center';
+const labels={q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn',k:'king'};
+const value={q:9,r:5,b:3,n:3,p:1,k:100};
+const distance=(a,b)=>Math.max(Math.abs(a.charCodeAt(0)-b.charCodeAt(0)),Math.abs(Number(a[1])-Number(b[1])));
+export function positionPlan(game,expected,course){
+  if(!expected)return planFor(course)[1];
+  const side=game.turn(), opposite=side==='w'?'b':'w', {from,to,promotion}=expected;
+  const last=game.history({verbose:true}).at(-1), next=new game.constructor(game.fen());
+  const move=next.move({from,to,...(promotion?{promotion}:{})});
+  const target=move.captured, piece=move.piece, dst=region(to);
+  const home=side==='w'?'1':'8', pawnHome=side==='w'?'2':'7', passedHome=side==='w'?'3':'6';
+  const board=game.board().flat().filter(Boolean);
+  const king=board.find(p=>p.type==='k'&&p.color===side).square;
+  const oppKing=board.find(p=>p.type==='k'&&p.color===opposite).square;
+  const attacks=(g,s,c)=>g.attackers(s,c);
+  const threat=board.filter(p=>p.color===opposite&&p.square!==to&&p.type!=='k'&&attacks(next,p.square,side).includes(to)&&!attacks(game,p.square,side).includes(from));
+  threat.sort((a,b)=>value[b.type]-value[a.type]);
+  const pinned=board.find(p=>p.color===opposite&&p.square!==to&&p.type!=='k'&&next.get(p.square)&&!attacks(game,p.square,side).length&&attacks(next,p.square,side).includes(to)&&p.type==='q');
+  const contested=center.filter(s=>attacks(game,s,opposite).length&&attacks(next,s,side).length>attacks(game,s,side).length).length;
+  const firstDev=(piece==='b'||piece==='n')&&from[1]===home;
+  const safe=attacks(next,to,opposite).length===0;
+  const defend=board.filter(p=>p.color===side&&p.square!==from&&attacks(game,p.square,opposite).length&&!attacks(game,p.square,side).length&&attacks(next,p.square,side).includes(to)).sort((a,b)=>value[b.type]-value[a.type])[0];
+  if(game.isCheck()){
+    if(target)return 'The last move came with check. Look for a way to end the threat outright rather than giving the attacker a second chance.';
+    if(piece==='k')return 'Your king is under attack. Compare safe escapes and consider what would still be exposed afterward.';
+    return 'This check doesn’t have to pull your king out of place. Look for a way to cut off the line of attack while keeping your pieces useful.';
   }
-  if(/^O-O/.test(san))return 'Before starting another attack, check whether your king is safe and whether your rooks can work together.';
-  if(game.get(to)||san.includes('x'))return 'Compare the available exchanges. Which one leaves you with the better center, safer king, or more active pieces?';
-  if(san.includes('+')||san.includes('#'))return 'Look at forcing threats first. Consider what replies the opponent would still have before you commit.';
-  if(piece?.type==='p'&&game.history().length<9)return 'Look for a way to contest the center while giving your pieces room to develop.';
-  if(piece?.type==='p')return 'Check whether a pawn break would open a useful line for your pieces or only leave a weakness behind.';
-  if(['b','n','r'].includes(piece?.type))return 'Find a way to improve your less active pieces. Look for useful squares that also support your center or create pressure.';
-  return plan;
+  if(move.isKingsideCastle()||move.isQueensideCastle())return 'Your center is opening up. King safety matters more now than starting another attack.';
+  if(target&&value[piece]>value[target]&&!safe&&distance(to,oppKing)<=2&&!last?.captured)return 'Black’s king has little room and one of its nearby defenders can be disturbed. Compare the material cost with how many of your pieces can join the attack.'.replace('Black’s',side==='w'?'Black’s':'White’s');
+  if(target){
+    if(move.isEnPassant())return 'The last pawn advance creates a temporary tactical opportunity. Check the central exchanges before choosing a quiet move.';
+    if(last?.captured&&last.to===to)return dst==='center'?'The central exchange is unfinished. Compare how recapturing would leave your pawn structure and development.':'The exchange on the flank is unfinished. Decide how to restore the balance without pulling too many pieces away from the center.';
+    if(target==='p'&&attacks(game,to,side).length>attacks(game,to,opposite).length&&dst==='center')return 'A central pawn is under more pressure than it can easily handle. Count the replies before taking anything.';
+    if(target==='p'&&distance(to,oppKing)<=2)return 'Look past the value of the pawn: what happens to the king’s cover if that part of the pawn shield disappears?';
+    if(next.isCheck())return 'There is a forcing opportunity here. Compare ways to gain time on the king instead of starting a slow buildup.';
+    if(target==='b'||target==='n')return dst==='center'?'Consider trading off an active defender before it gets more influence over the center.':'Compare the flank exchange with leaving the pieces as they are. Who gets the better open line afterward?';
+    return dst==='center'?'The center can be opened now. Look at which side’s pieces benefit from a trade rather than counting material alone.':'Something can be won on the flank, but calculate the reply before leaving your current plan.';
+  }
+  if(next.isCheckmate())return 'The king has very few escape squares. Check all its replies before you settle for winning material.';
+  if(next.isCheck())return distance(to,oppKing)<3?'The king’s shelter is weak. Look for a forcing threat before it can regroup.':'The king is vulnerable along an open line. Can you gain time before the defender has a chance to cover it?';
+  if(pinned||threat[0]?.type==='q')return 'The opposing queen is within reach. Look for a way to improve your position and make it move again at the same time.';
+  if(defend&&distance(defend.square,king)<=2)return 'One of the pieces near your king is attacked and has no support. Look for a way to reinforce the area without getting tied down.';
+  if(piece==='p'){
+    if(from[1]===pawnHome&&to[1]===passedHome&&dst!=='center'&&['b','g'].includes(from[0]))return 'The central tension doesn’t have to be resolved immediately. Open a long diagonal so you can put pressure on it from the flank.';
+    if(from[1]===pawnHome&&['d','e'].includes(to[0])&&Number(to[1])===(side==='w'?4:5)){
+      const other=to[0]==='d'?'e':'d', otherPawn=game.get(other+to[1]);
+      if(otherPawn?.color===side&&otherPawn.type==='p')return 'One central pawn already claims space. See whether you can reinforce it with a two-pawn center before the opponent breaks it up.';
+      return to[0]==='e'?'Claim central space and open routes for your kingside development. Don’t make flank moves before you have a foothold.':'Build a foothold in the center while freeing your queenside development. Check what the opponent can challenge right away.';
+    }
+    if(threat.length)return dst==='center'?'You can gain central space with tempo against an opposing piece. Compare that with a quiet developing move.':'An enemy piece on the flank doesn’t have to stay comfortable. Look for a way to make it respond while you gain space.';
+    if(contested)return 'The opponent is fighting for the middle. Look for a pawn move that increases your control there without abandoning your own support.';
+    if(dst!=='center'&&distance(to,oppKing)<=3)return 'Your pieces have a target near the opposing king. Consider gaining space on that side before the defender closes it off.';
+    return dst==='center'?'Improve the shape of your center first. Think about which pieces would gain room if the pawn structure changed.':'The center is stable enough to make progress on the flank. Check which pawn push supports your pieces instead of leaving a hole.';
+  }
+  if(firstDev){
+    if(piece==='b'&&['b','g'].includes(to[0])&&to[1]===(side==='w'?'2':'7'))return 'The long diagonal is ready. Put pressure on the center from a distance instead of crowding your central pawns.';
+    if(defend)return 'Develop with a purpose: one of your pieces is under pressure, so look for a way to improve a piece while adding support.';
+    if(threat.some(p=>p.type==='n'||p.type==='b'))return 'Look for development with tempo. One of the opponent’s minor pieces is active enough to make a useful target.';
+    if(contested)return 'Bring another piece into the fight for the center so the opponent cannot claim it unopposed.';
+    return region(from)==='kingside'?'Finish the kingside development while keeping your options for the king open.':'Bring the queenside into play so you are not trying to conduct the whole opening with pieces on one side.';
+  }
+  if(defend)return 'An attacked piece is missing support. Look for an active way to connect your position instead of stepping back automatically.';
+  if(threat.length>1)return 'More than one opposing piece can be pressured at once. Compare active squares that make the opponent deal with two problems.';
+  if(opposite===last?.color&&last?.piece==='q')return 'The opponent’s queen has just moved. Look for a way to improve your own position without spending extra moves trying to chase it.';
+  if(piece==='q')return 'Before committing the queen, check where it would stay active without becoming an easy target for developing moves.';
+  if(contested)return 'Reposition a piece to make a contested central square harder for your opponent to use.';
+  if(piece==='r')return 'Look for a file where a heavy piece would have a real job instead of staying disconnected from the rest of your position.';
+  return planFor(course)[1];
+}
+
+// Extra board context when the same strategic goal genuinely applies twice in a row.
+export function positionContext(game){
+  const side=game.turn(), other=side==='w'?'b':'w';
+  const last=game.history({verbose:true}).at(-1);
+  if(last?.captured)return 'Their last capture changed who controls the open lines.';
+  if(last?.piece==='p')return 'Their latest pawn advance changed the space you can safely use.';
+  if(last?.piece==='q')return 'Their queen just changed which parts of the board it can influence.';
+  if(last?.piece==='k')return 'Their king has just moved, so reassess its shelter before committing.';
+  if(center.filter(s=>game.attackers(s,other).length).length>=3)return 'Your opponent already contests most of the center.';
+  return 'Check which of your pieces still hasn’t joined the play.';
 }
