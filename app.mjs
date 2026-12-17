@@ -1,11 +1,12 @@
-import { Chess } from './chess.mjs?v=wood-1';
-import original from './lines.mjs?v=wood-1';
-import expanded from './new-lines.mjs?v=wood-1';
-import deep from './deep-lines.mjs?v=wood-1';
-import {createBoardArrows,explainMove} from './arrows.mjs?v=wood-1';
-import catalog from './catalog-data.mjs?v=wood-1';
-import fieldGuide from './field-guide.mjs?v=wood-1';
-import {createMoveSound} from './move-sound.mjs?v=wood-1';
+import { Chess } from './chess.mjs?v=plans-1';
+import original from './lines.mjs?v=plans-1';
+import expanded from './new-lines.mjs?v=plans-1';
+import deep from './deep-lines.mjs?v=plans-1';
+import {createBoardArrows,explainMove} from './arrows.mjs?v=plans-1';
+import catalog from './catalog-data.mjs?v=plans-1';
+import fieldGuide from './field-guide.mjs?v=plans-1';
+import {createMoveSound} from './move-sound.mjs?v=plans-1';
+import {planFor,planHint} from './opening-plans.mjs?v=plans-1';
 const recentCourses=new Set(fieldGuide.map(row=>row[0]));
 const raw=[...original,...expanded,...deep,...fieldGuide]; // Original line IDs stay stable for saved review progress.
 const $=id=>document.getElementById(id);
@@ -71,7 +72,7 @@ $('moveSound').addEventListener('click',()=>{
   moveSound.setEnabled(!moveSound.enabled);saved.moveSound=moveSound.enabled;remember();syncSoundButton();
 });
 syncSoundButton();
-let course=courses.includes(saved.course)?saved.course:courses[0], mode='learn', line, game, flipped, cursor, selected, hinted, last, busy, done, errors, aided, solved=0, streak=0, queue=[], deadline=0, timedState='idle', seq=0, tone='', msg='', note='';
+let course=courses.includes(saved.course)?saved.course:courses[0], mode='learn', line, game, flipped, cursor, selected, last, busy, done, errors, aided, solved=0, streak=0, queue=[], deadline=0, timedState='idle', seq=0, tone='', msg='', note='';
 const pieceNames={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
 const pieceImage=(piece)=>'./pieces/'+piece.color+piece.type+'.svg';
 const board=$('board');
@@ -107,20 +108,20 @@ function choose(first=false){
 function tick(){return timedState==='active'?Math.max(0,Math.ceil((deadline-Date.now())/1000)):timedState==='ended'?0:60;}
 function stopTimed(){
   if(timedState!=='active')return;
-  timedState='ended';++seq;idea=null;busy=false;selected=null;hinted=false;setBest('timedBest',solved);
+  timedState='ended';++seq;idea=null;busy=false;selected=null;setBest('timedBest',solved);
   say('Time’s up!',solved+' '+(solved===1?'line':'lines')+' cleared. Best: '+best('timedBest')+'.','good');render();
 }
 function start(x,{replay=false}={}){
   const orientation=flipped, startPly=initialPly;
   replaying=replay;initialPly=0;
-  ++seq;cancelDrag();visual=null;idea=null;suppressClickUntil=0;line=x||pool()[0];game=new Chess();cursor=0;selected=null;hinted=false;last=null;busy=false;done=!x;
+  ++seq;cancelDrag();visual=null;idea=null;suppressClickUntil=0;line=x||pool()[0];game=new Chess();cursor=0;selected=null;last=null;busy=false;done=!x;
   errors=0;aided=false;flipped=replay?orientation:line.color==='b';
   if(!x){say('You’re caught up.','Use Learn or Streak for more reps. Your scheduled lines will return here.','good');render();return;}
   if(mode==='timed'&&timedState!=='active'){say('Ready for a 60-second round?','Each line starts at its practice position.');render();return;}
   initialPly=replay?startPly:line.branchPly;
   while(cursor<initialPly)playExpected(false);
   if(initialPly>0)say('Your move.','Setup played for you. Find the next move in this branch.');
-  else say(line.color==='w'?'Your move.':'Waiting for White…',mode==='learn'?'Use Hint if you’re not sure what to play.':'');
+  else say(line.color==='w'?'Your move.':'Waiting for White…',mode==='learn'?'Use Plan hint if you’re not sure what to aim for.':'');
   render();
   return reply();
 }
@@ -153,7 +154,7 @@ function reply(){
   },mode==='timed'?205:275);
 }
 function finish(){
-  done=true;busy=false;selected=null;hinted=false;if(!replaying)solved++;
+  done=true;busy=false;selected=null;if(!replaying)solved++;
   if(!completed(line)){saved.completed={...saved.completed,[line.id]:true};remember();}
   if(mode==='drill'&&!replaying){if(!errors&&!aided)streak++;else streak=0;setBest('streakBest',streak);}
   if(mode==='review'&&!replaying){
@@ -169,20 +170,19 @@ function finish(){
   }else{
     let title=mode==='drill'&&(errors||aided)?'Line cleared with help.':'Line cleared.';
     const extra=mode==='review'&&!replaying?(errors||aided?' Review again in 10 minutes.':' Scheduled for later.'):'';
-    say(title,line.note+extra,'good');render();
+    say(title,planFor(course)[1]+extra,'good');render();
   }
 }
 function coachMove(title,style='',extra=''){
   const expected=line.moves[cursor];
   if(!expected)return;
-  const piece=pieceNames[game.get(expected.from)?.type]||'piece';
   if(style==='bad'&&mode==='timed'){
     deadline-=5000;
     if(tick()===0){stopTimed();return;}
   }
-  idea=null;hinted=true;aided=true;
+  idea=null;aided=true;
   if(mode==='drill')streak=0;
-  say(title,'Move your '+piece+' from '+expected.from+' to '+expected.to+' ('+expected.san+').'+extra,style);
+  say(title,planHint(game,expected,course)+extra,style);
 }
 function activate(square,{dropped=false}={}){
   if(busy||done||game.turn()!==line.color||(mode==='timed'&&timedState!=='active'))return;
@@ -202,7 +202,7 @@ function activate(square,{dropped=false}={}){
   const played=playExpected();
   moveSound.play({capture:Boolean(played.captured),delay:dropped||reduced.matches?0:.145});
   idea=explainMove(game,played);
-  if(dropped&&visual?.length)visual.shift();selected=null;hinted=false;
+  if(dropped&&visual?.length)visual.shift();selected=null;
   say('Correct.',game.turn()===line.color?'':'Opponent replying…','good');
   reply();
 }
@@ -211,14 +211,13 @@ function render(focus){
   const active=document.activeElement;
   const hasBoardFocus=active?.parentElement===board;
   if(!focus&&hasBoardFocus)focus=active.dataset.square;
-  const move=hinted?line.moves[cursor]:null, canPlay=playable();
+  const canPlay=playable();
   const targets=new Set(selected&&canPlay?game.moves({square:selected,verbose:true}).map(m=>m.to):[]);
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){
     const square=files[x]+ranks[y];const pc=game.get(square), b=squares[y*8+x];
     b.dataset.square=square;
-    b.className='sq'+((x+y)%2?' dark':'')+(last&&(last.from===square||last.to===square)?' last':'')+(selected===square?' selected':'')+(move?.from===square?' hint coach-from':move?.to===square?' hint coach-to':'')+(canPlay&&pc?.color===line.color?' pickable':'')+(targets.has(square)?' drop-target'+(pc?' capture-target':''):'')+(drag?.ghost&&drag.from===square?' lifted':'');
+    b.className='sq'+((x+y)%2?' dark':'')+(last&&(last.from===square||last.to===square)?' last':'')+(selected===square?' selected':'')+(canPlay&&pc?.color===line.color?' pickable':'')+(targets.has(square)?' drop-target'+(pc?' capture-target':''):'')+(drag?.ghost&&drag.from===square?' lifted':'');
     b.setAttribute('aria-label',square+(pc?' '+(pc.color==='w'?'White ':'Black ')+pieceNames[pc.type]:' empty'));
-    if(move?.from===square||move?.to===square)b.setAttribute('aria-description',move.from===square?'Pip’s suggested piece':'Pip’s suggested destination');else b.removeAttribute('aria-description');
     if(selected===square)b.setAttribute('aria-pressed','true');else b.removeAttribute('aria-pressed');
     b.tabIndex=square===(focus||selected||'e4')?0:-1;b.replaceChildren();
     if(pc){
@@ -245,7 +244,7 @@ function render(focus){
   $('opponent').textContent=label(top);$('sideDot').className='side-dot'+(top==='w'?' white':'');
   $('me').textContent=label(bottom);$('myDot').className='side-dot'+(bottom==='w'?' white':'');
   $('modeChip').textContent=({learn:'Learn',review:'Review',drill:'Streak',timed:'Time trial'})[mode];
-  $('lineTitle').textContent=mode==='learn'||(done&&cursor>0&&mode!=='timed')?line.title:course;
+  $('lineTitle').textContent=mode==='learn'||(done&&cursor>0&&mode!=='timed')?(done?'Branch complete':'Branch '+(pool().indexOf(line)+1)):course;
   $('lineCount').textContent=mode==='learn'?(pool().indexOf(line)+1)+' / '+pool().length:pool().length+' lines';
   $('progress').style.width=(Math.max(0,cursor-initialPly)/Math.max(1,line.moves.length-initialPly)*100)+'%';
   if($('status').textContent!==msg)$('status').textContent=msg;
@@ -256,7 +255,7 @@ function render(focus){
   ideaBox.hidden=!idea;
   if(idea){
     $('moveIdeaTitle').textContent='Why '+idea.san+'?';
-    const text=idea.text||(done?line.note:('The '+idea.piece+' takes up a new square on '+idea.to+' in this branch.'));
+    const text=idea.text||'Look at what this move changes: central control, piece activity, or king safety.';
     if($('moveIdeaText').textContent!==text)$('moveIdeaText').textContent=text;
   }
   $('scoreName').textContent=mode==='drill'?'Clean streak':'Lines cleared';$('score').textContent=mode==='drill'?streak:solved;
@@ -268,7 +267,7 @@ function render(focus){
   const moves=game.history();const notation=[];
   for(let i=0;i<moves.length;i+=2){const span=document.createElement('span');span.textContent=(i/2+1)+'. '+moves.slice(i,i+2).join(' ');notation.push(span);}
   $('moves').replaceChildren(...notation);
-  $('primary').textContent=mode==='timed'?(timedState==='idle'?'Start round':timedState==='ended'?'Play again':'Hint'):(done?'Next line':'Hint');
+  $('primary').textContent=mode==='timed'?(timedState==='idle'?'Start round':timedState==='ended'?'Play again':'Plan hint'):(done?'Next line':'Plan hint');
   $('secondary').textContent=mode==='timed'?'End round':done?'Replay line':'Skip line';
   $('primary').disabled=busy||(mode==='timed'&&timedState==='active'&&done)||(mode==='review'&&done&&!cursor);
   $('secondary').disabled=(mode==='timed'&&timedState!=='active')||(mode==='review'&&done&&!cursor);
@@ -323,7 +322,7 @@ $('primary').addEventListener('click',()=>{
   if(mode==='timed'&&timedState!=='active'){queue=[];solved=0;deadline=Date.now()+60000;timedState='active';start(choose());return;}
   if(done){start(choose());return;}
   if(busy)return;
-  coachMove('Here’s the move.');render();
+  coachMove('What to look for');render();
 });
 $('secondary').addEventListener('click',()=>{
   if(mode==='timed'){stopTimed();return;}
@@ -371,7 +370,7 @@ function buildCatalog(){
     const status=h('span','course-meter-label');
     const bar=h('progress','course-meter');bar.max=groups.get(name).length;bar.setAttribute('aria-label',name+' line progress');
     const link=h('a','course-action');link.href=routeFor(name);
-    copy.append(tags,heading,h('p','course-desc',desc),status,bar,link);
+    copy.append(tags,heading,h('p','course-desc',planFor(name)[0]),status,bar,link);
     card.append(miniature(data),copy);frag.append(card);
     let aliases= name==='King’s Indian Defense'?' KID' : name==='Caro-Kann'?' Caro Kann Defense' : name==='Petroff Defense'?' petrov petroff russian' : name==='Ruy Lopez'?' spanish' : name==='Scandinavian Defense'?' scandi mieses kotroc' : name==='Open Games'?' 1.e4 e5' : name==='Queen’s Pawn Repertoire'?' 1.d4' : '';
     catalogCards.set(name,{card,status,bar,link, search:titleSearch(name+' '+kind+' '+side+' '+aliases)});
@@ -403,10 +402,12 @@ function setCourse(name){
   course=name;saved.course=course;remember();
   $('course').value=course;
   $('trainerHeading').textContent=course;
-  $('trainerDescription').textContent=meta.get(course).desc;
+  const [mainIdea,goal]=planFor(course);
+  $('trainerDescription').textContent=mainIdea;
+  $('openingGoal').textContent=goal;
   $('navTrain').href=routeFor(course);
   const menu=$('linePicker');
-  menu.replaceChildren(...pool().map((l,i)=>new Option((i+1)+'. '+l.title,String(l.id))));
+  menu.replaceChildren(...pool().map((l,i)=>new Option('Branch '+(i+1),String(l.id))));
 }
 function route(initial=false){
   const target=location.hash.startsWith('#train=')?courseFromSlug.get(location.hash.slice(7)):null;

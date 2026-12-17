@@ -94,3 +94,5 @@
 
 .board-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:6px}
 #moveSound[aria-pressed=true]{color:var(--mint)}
+
+.opening-goal{margin:12px 0;padding:11px 12px;border-left:2px solid var(--mint);background:#17251c;border-radius:0 7px 7px 0}.opening-goal h2{font-size:.9rem;margin:0 0 4px;color:var(--mint)}.opening-goal p{font-size:.87rem;line-height:1.45;margin:0;color:#d5dfd5}
