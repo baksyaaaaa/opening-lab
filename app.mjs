@@ -4,28 +4,43 @@ import expanded from './new-lines.mjs';
 import deep from './deep-lines.mjs';
 import {createBoardArrows,explainMove} from './arrows.mjs';
 import catalog from './catalog-data.mjs';
-const raw=[...original,...expanded,...deep]; // Original line IDs stay stable for saved review progress.
+import fieldGuide from './field-guide.mjs';
+const raw=[...original,...expanded,...deep,...fieldGuide]; // Original line IDs stay stable for saved review progress.
 const $=id=>document.getElementById(id);
-const allLines=raw.map(([course,color,title,san,note],id)=>{
+const allLines=raw.map(([course,color,title,san,note,authoredPly],id)=>{
   const g=new Chess();
   const moves=san.split(' ').map(s=>{
     const pos=g.fen().split(' ').slice(0,4).join(' ');
     const m=g.move(s,{strict:true});
     return {from:m.from,to:m.to,promotion:m.promotion,san:m.san,key:pos+' '+m.from+m.to+(m.promotion||'')};
   });
-  return {course,color,title,moves,note,id};
+  return {course,color,title,moves,note,id,authoredPly};
 });
 // Reuse the setup only when its position and planned move were already taught.
-const taught=new Map();
+const taught=new Map(), allAsked=new Set(), fullLines=new Set(), drillKeys=new Set();
 const lines=allLines.filter(line=>{
   const seen=taught.get(line.course)||new Set();
   taught.set(line.course,seen);
   const decisions=line.moves.flatMap((m,i)=>i%2===(line.color==='w'?0:1)?[i]:[]);
   const firstNew=decisions.find(i=>!seen.has(line.moves[i].key));
   if(firstNew===undefined)return false;
+  const fullKey=line.moves.map(m=>m.san).join(' ');
+  if(fullLines.has(fullKey))return false;
   const isFirst=seen.size===0;
   line.branchPly=isFirst&&!['Alien Gambit','Martian Gambit'].includes(line.course)?0:
     isFirst?(line.course==='Alien Gambit'?8:10):firstNew;
+  if(Number.isInteger(line.authoredPly)){
+    // New branches begin at the authored position or just after any overlap,
+    // including transpositions from another opening card.
+    const lastOverlap=decisions.filter(i=>i>=line.authoredPly&&allAsked.has(line.moves[i].key)).at(-1);
+    line.branchPly=Math.max(line.authoredPly,lastOverlap===undefined?0:lastOverlap+2);
+  }
+  const asked=decisions.filter(i=>i>=line.branchPly);
+  if(!asked.length)return false;
+  const drillKey=asked.map(i=>line.moves[i].key).join('\n');
+  if(drillKeys.has(drillKey))return false;
+  fullLines.add(fullKey);drillKeys.add(drillKey);
+  asked.forEach(i=>allAsked.add(line.moves[i].key));
   decisions.forEach(i=>seen.add(line.moves[i].key));
   return true;
 });
@@ -39,8 +54,7 @@ const descriptions={
   learn:'Learn the setup once. Other lines jump straight to a new decision.',
   review:'Practice due lines first. Clean solves move to a longer interval; missed lines come back sooner.',
   drill:'Build a streak by finishing branches without a miss or a hint.',
-  timed:'Solve as many branches as you can in one minute. A mistake costs five seconds.',
-  position:'Start mid-line and recall the repertoire move without replaying the opening.'
+  timed:'Solve as many branches as you can in one minute. A mistake costs five seconds.'
 };
 const intervals=[1,2,4,7,14,30,60], storageKey='opening-lab-progress-v1';
 let saved={};
@@ -92,17 +106,10 @@ function start(x,{replay=false}={}){
   errors=0;aided=false;flipped=replay?orientation:line.color==='b';
   if(!x){say('You’re caught up.','Use Learn or Streak for more reps. Your scheduled lines will return here.','good');render();return;}
   if(mode==='timed'&&timedState!=='active'){say('Ready for a 60-second round?','Each line starts at its practice position.');render();return;}
-  if(mode==='position'){
-    const turnIndices=line.moves.map((_,i)=>i).filter(i=>i%2===(line.color==='w'?0:1)&&i>=4);
-    initialPly=replay?startPly:(turnIndices[Math.floor(Math.random()*turnIndices.length)]??(line.color==='b'?1:0));
-    while(cursor<initialPly)playExpected(false);
-    say('Find your repertoire move.','The board is already set to a middle position.');
-  }else{
-    initialPly=replay?startPly:line.branchPly;
-    while(cursor<initialPly)playExpected(false);
-    if(initialPly>0)say('Your move.','Setup played for you. Find the next move in this branch.');
-    else say(line.color==='w'?'Your move.':'Waiting for White…',mode==='learn'?'Use Hint if you’re not sure what to play.':'');
-  }
+  initialPly=replay?startPly:line.branchPly;
+  while(cursor<initialPly)playExpected(false);
+  if(initialPly>0)say('Your move.','Setup played for you. Find the next move in this branch.');
+  else say(line.color==='w'?'Your move.':'Waiting for White…',mode==='learn'?'Use Hint if you’re not sure what to play.':'');
   render();
   return reply();
 }
@@ -135,7 +142,7 @@ function reply(){
 }
 function finish(){
   done=true;busy=false;selected=null;hinted=false;if(!replaying)solved++;
-  if(mode!=='position'&&!completed(line)){saved.completed={...saved.completed,[line.id]:true};remember();}
+  if(!completed(line)){saved.completed={...saved.completed,[line.id]:true};remember();}
   if(mode==='drill'&&!replaying){if(!errors&&!aided)streak++;else streak=0;setBest('streakBest',streak);}
   if(mode==='review'&&!replaying){
     const old=saved.reviews?.[line.id];
@@ -148,7 +155,7 @@ function finish(){
     setBest('timedBest',solved);say('Line cleared.',solved+' this round.','good');const snap=seq;render();
     setTimeout(()=>{if(snap!==seq)return;if(tick()===0)stopTimed();else start(choose());},310);
   }else{
-    let title=mode==='position'?'Repertoire move found.':mode==='drill'&&(errors||aided)?'Line cleared with help.':'Line cleared.';
+    let title=mode==='drill'&&(errors||aided)?'Line cleared with help.':'Line cleared.';
     const extra=mode==='review'&&!replaying?(errors||aided?' Review again in 10 minutes.':' Scheduled for later.'):'';
     say(title,line.note+extra,'good');render();
   }
@@ -182,7 +189,6 @@ function activate(square,{dropped=false}={}){
   const played=playExpected();
   idea=explainMove(game,played);
   if(dropped&&visual?.length)visual.shift();selected=null;hinted=false;
-  if(mode==='position'){finish();return;}
   say('Correct.',game.turn()===line.color?'':'Opponent replying…','good');
   reply();
 }
@@ -224,10 +230,10 @@ function render(focus){
   const top=flipped?'w':'b', bottom=flipped?'b':'w';
   $('opponent').textContent=label(top);$('sideDot').className='side-dot'+(top==='w'?' white':'');
   $('me').textContent=label(bottom);$('myDot').className='side-dot'+(bottom==='w'?' white':'');
-  $('modeChip').textContent=({learn:'Learn',review:'Review',drill:'Streak',timed:'Time trial',position:'Spot check'})[mode];
+  $('modeChip').textContent=({learn:'Learn',review:'Review',drill:'Streak',timed:'Time trial'})[mode];
   $('lineTitle').textContent=mode==='learn'||(done&&cursor>0&&mode!=='timed')?line.title:course;
   $('lineCount').textContent=mode==='learn'?(pool().indexOf(line)+1)+' / '+pool().length:pool().length+' lines';
-  $('progress').style.width=(mode==='position'?(done?100:0):Math.max(0,cursor-initialPly)/Math.max(1,line.moves.length-initialPly)*100)+'%';
+  $('progress').style.width=(Math.max(0,cursor-initialPly)/Math.max(1,line.moves.length-initialPly)*100)+'%';
   if($('status').textContent!==msg)$('status').textContent=msg;
   if($('hintText').textContent!==note)$('hintText').textContent=note;
   $('feedbackBox').dataset.tone=tone;
@@ -236,8 +242,7 @@ function render(focus){
   ideaBox.hidden=!idea;
   if(idea){
     $('moveIdeaTitle').textContent='Why '+idea.san+'?';
-    const isPosition=mode==='position'&&cursor<line.moves.length;
-    const text=idea.text||(!isPosition&&done?line.note:('The '+idea.piece+' takes up a new square on '+idea.to+' in this branch.'));
+    const text=idea.text||(done?line.note:('The '+idea.piece+' takes up a new square on '+idea.to+' in this branch.'));
     if($('moveIdeaText').textContent!==text)$('moveIdeaText').textContent=text;
   }
   $('scoreName').textContent=mode==='drill'?'Clean streak':'Lines cleared';$('score').textContent=mode==='drill'?streak:solved;
