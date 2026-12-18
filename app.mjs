@@ -4,7 +4,7 @@ import expanded from './new-lines.mjs?v=position-2';
 import deep from './deep-lines.mjs?v=position-2';
 import {createBoardArrows,explainMove} from './arrows.mjs?v=position-2';
 import catalog from './catalog-data.mjs?v=opening-pack-2';
-import fieldGuide from './field-guide.mjs?v=opening-pack-2';
+import fieldGuide from './field-guide.mjs?v=branch-pack-3';
 import {createMoveSound} from './move-sound.mjs?v=position-2';
 import {planFor,positionPlan,positionContext} from './opening-plans.mjs?v=opening-pack-2';
 const recentCourses=new Set(fieldGuide.map(row=>row[0]));
