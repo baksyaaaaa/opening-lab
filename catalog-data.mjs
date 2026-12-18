@@ -314,4 +314,11 @@ export default [
     "d4",
     "A few flexible first plans against Black’s main replies to 1.d4."
   ]
+,
+  ["King’s Gambit","w","Gambit","e4 e5 f4","Offer the f-pawn to open lines before Black can settle."],
+  ["Danish Gambit","w","Gambit","e4 e5 d4 exd4 c3","Trade pawns for fast development and open diagonals."],
+  ["Smith-Morra Gambit","w","Gambit","e4 c5 d4 cxd4 c3","Open files against the Sicilian in exchange for a pawn."],
+  ["Blackmar-Diemer Gambit","w","Gambit","d4 d5 e4 dxe4 Nc3 Nf6 f3","Open the f-file and develop quickly after offering a central pawn."],
+  ["Pirc Defense","b","Defense","e4 d6 d4 Nf6 Nc3 g6","Let White build a center, then attack it with your fianchetto and pawn breaks."],
+  ["Nimzo-Indian Defense","b","Defense","d4 Nf6 c4 e6 Nc3 Bb4","Pin the queenside knight and make White choose how to protect the center."]
 ];

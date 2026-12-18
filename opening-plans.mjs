@@ -1,5 +1,11 @@
 // Short opening plans. Hints classify the position without naming a move or square.
 export const openingPlans={
+  "King’s Gambit": ["Develop quickly and don’t let Black keep the extra pawn for free.","Look for ways to open lines without exposing your king."],
+  "Danish Gambit": ["If Black takes on the queenside, develop your bishops with tempo.","Look for an open diagonal rather than rushing to win back pawns."],
+  "Smith-Morra Gambit": ["Build a development lead and put a rook on an open file.","Check whether the extra pawn has cost Black time."],
+  "Blackmar-Diemer Gambit": ["Develop quickly and watch the exposed diagonals around your king.","Consider how a recapture can get a piece into the game."],
+  "Pirc Defense": ["Finish developing before trying to tear down White’s center.","Watch how much space White gains and choose a pawn break that challenges it."],
+  "Nimzo-Indian Defense": ["Use the pin to slow White’s central plans before committing your pawns.","Decide whether to keep the bishop pair or change White’s pawn structure."],
   "Vienna Gambit": [
     "Offer a flank pawn to gain time and seize the center.",
     "If Black takes, look for a tempo against the exposed defender. If Black strikes back in the center, finish developing instead of chasing the pawn."

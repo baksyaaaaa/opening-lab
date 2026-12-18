@@ -3,10 +3,10 @@ import original from './lines.mjs?v=position-2';
 import expanded from './new-lines.mjs?v=position-2';
 import deep from './deep-lines.mjs?v=position-2';
 import {createBoardArrows,explainMove} from './arrows.mjs?v=position-2';
-import catalog from './catalog-data.mjs?v=position-2';
-import fieldGuide from './field-guide.mjs?v=position-2';
+import catalog from './catalog-data.mjs?v=six-openings-1';
+import fieldGuide from './field-guide.mjs?v=six-openings-1';
 import {createMoveSound} from './move-sound.mjs?v=position-2';
-import {planFor,positionPlan,positionContext} from './opening-plans.mjs?v=position-2';
+import {planFor,positionPlan,positionContext} from './opening-plans.mjs?v=six-openings-1';
 const recentCourses=new Set(fieldGuide.map(row=>row[0]));
 const raw=[...original,...expanded,...deep,...fieldGuide]; // Original line IDs stay stable for saved review progress.
 const $=id=>document.getElementById(id);
