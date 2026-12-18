@@ -321,4 +321,11 @@ export default [
   ["Blackmar-Diemer Gambit","w","Gambit","d4 d5 e4 dxe4 Nc3 Nf6 f3","Open the f-file and develop quickly after offering a central pawn."],
   ["Pirc Defense","b","Defense","e4 d6 d4 Nf6 Nc3 g6","Let White build a center, then attack it with your fianchetto and pawn breaks."],
   ["Nimzo-Indian Defense","b","Defense","d4 Nf6 c4 e6 Nc3 Bb4","Pin the queenside knight and make White choose how to protect the center."]
+,
+  ["Sicilian Najdorf","b","Defense","e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6","Keep White’s pieces off b5 and choose a counterattack based on White’s setup."],
+  ["Sicilian Dragon","b","Defense","e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6","Fianchetto the bishop and use the open c-file for counterplay."],
+  ["Grünfeld Defense","b","Defense","d4 Nf6 c4 g6 Nc3 d5","Let White occupy the center, then attack it with the g7 bishop and pawn breaks."],
+  ["Budapest Gambit","b","Gambit","d4 Nf6 c4 e5","Offer the e-pawn to develop with tempo and pressure White’s center."],
+  ["King’s Indian Attack","w","System","Nf3 d5 g3 Nf6 Bg2","Build around a kingside fianchetto and adjust your pawn break to Black’s center."],
+  ["Bird Opening","w","Opening","f4","Claim e5 from the flank, but take care of the exposed kingside."]
 ];

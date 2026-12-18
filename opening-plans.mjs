@@ -1,5 +1,11 @@
 // Short opening plans. Hints classify the position without naming a move or square.
 export const openingPlans={
+  "Sicilian Najdorf": ["Use the flexible queenside setup to choose the right moment for a central break.","Check whether White is preparing a fast kingside attack or a quieter setup."],
+  "Sicilian Dragon": ["Keep the long-diagonal bishop active and watch for opposite-side castling.","Check whether you can open the queenside before White opens the kingside."],
+  "Grünfeld Defense": ["Treat White’s big center as a target rather than trying to match it pawn for pawn.","Look for pressure on the center from both a pawn and a long-range piece."],
+  "Budapest Gambit": ["If White accepts, develop with threats instead of getting stuck chasing the pawn.","Check whether White has genuinely secured the extra pawn."],
+  "King’s Indian Attack": ["Get your king safe before committing the center.","Look at Black’s pawn chain before choosing where to gain space."],
+  "Bird Opening": ["Use the f-pawn to control the center without weakening more squares around your king.","Look for development that also keeps the king safe."],
   "King’s Gambit": ["Develop quickly and don’t let Black keep the extra pawn for free.","Look for ways to open lines without exposing your king."],
   "Danish Gambit": ["If Black takes on the queenside, develop your bishops with tempo.","Look for an open diagonal rather than rushing to win back pawns."],
   "Smith-Morra Gambit": ["Build a development lead and put a rook on an open file.","Check whether the extra pawn has cost Black time."],
